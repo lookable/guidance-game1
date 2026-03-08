@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>114-2 輔導股長任務：認識我的輔導老師</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary: #4A90E2; --success: #48BB78; --error: #F56565; --bg: #F7FAFC; }
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 90%; max-width: 500px; text-align: center; }
+        .form-group { margin-bottom: 1.2rem; text-align: left; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; color: #4A5568; }
+        select { width: 100%; padding: 0.8rem; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 1rem; }
+        button { width: 100%; padding: 1rem; background-color: var(--primary); color: white; border: none; border-radius: 8px; font-size: 1.1rem; cursor: pointer; margin-top: 1rem; }
+        .tip-box { background-color: #FFF5F5; border-left: 5px solid var(--error); padding: 1rem; margin: 1rem 0; text-align: left; display: none; }
+        .hidden { display: none; }
+        .notice-card { background: #EBF8FF; border: 2px dashed #4299E1; padding: 1.5rem; border-radius: 10px; margin-top: 1.5rem; text-align: left; }
+        .chance-tag { color: #E53E3E; font-weight: bold; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div id="game-page">
+        <h2 style="color:var(--primary)">🔍 輔導股長闖關遊戲</h2>
+        <p>請正確選擇你的班級與輔導老師</p>
+        <hr>
+        
+        <div class="form-group">
+            <label>1. 選擇年級</label>
+            <select id="grade-select" onchange="updateClasses()">
+                <option value="">--請選擇--</option>
+                <option value="一年級">一年級</option>
+                <option value="二年級">二年級</option>
+                <option value="三年級">三年級</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>2. 選擇班級</label>
+            <select id="class-select">
+                <option value="">--請先選擇年級--</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>3. 選擇你的輔導老師</label>
+            <select id="teacher-select">
+                <option value="">--請選擇--</option>
+            </select>
+        </div>
+
+        <div id="tip-container" class="tip-box">
+            <strong>💡 服務小技巧：</strong><br>
+            <span id="tip-text"></span>
+        </div>
+
+        <div class="chance-tag" id="chance-display">剩餘機會：3 次</div>
+        <button onclick="checkAnswer()">確認提交</button>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <h2 id="result-title"></h2>
+        <div id="answer-info" style="font-size: 1.1rem; margin-bottom: 20px;"></div>
+        
+        <div class="notice-card">
+            <h3 style="margin-top:0; color:#2B6CB0;">📅 期初輔導股長會議通知</h3>
+            <p><strong>時間：</strong>3/10 (二) 第四節</p>
+            <p><strong>地點：</strong>六和敬講堂</p>
+            <p><strong>攜帶物品：</strong>原子筆、手機</p>
+        </div>
+        <button onclick="location.reload()" style="background-color:#A0AEC0;">重新玩一次</button>
+    </div>
+</div>
+
+<script>
+    // 從 CSV 提取的完整資料
+    const teacherData = {"一年級":{"汽美一甲":"簡康妮","餐服一甲":"蔡孟耿","汽車一甲":"劉又瑄","機電一甲":"葉俊伯","電資一甲":"許翔茹","電機一甲":"葉俊伯","電機一乙(科大)":"吳宜宸","電機一丙":"潘瑾貞","商管一甲":"吳宜宸","媒體一甲":"吳宜宸","美容一甲":"許翔茹","幼保一甲":"陳欣怡","餐飲一甲(特/選)":"劉又瑄","餐飲一乙":"劉又瑄","餐飲一丙(升學)":"陳家儀","觀光一甲":"潘瑾貞","外語一甲":"吳宜宸","普一甲":"蔡佩琪","普一乙(雙語)":"江英綺","汽車一1.2":"葉俊伯","汽車一3.4僑":"劉又瑄","電子一1.2僑":"葉俊伯","資訊一1.2僑":"潘瑾貞","資訊一3.4僑":"葉俊伯","商營一3.4僑":"吳宜宸","餐飲一5僑":"江英綺","烘焙一2僑":"江英綺","電機一1.2":"蔡佩琪","餐飲一1.2":"陳家儀","餐飲一3.4":"潘瑾貞","商營一1.2":"陳欣怡","美容一1.2":"許翔茹","汽修一智":"劉又瑄","電機一智":"許翔茹","美顏一智":"許翔茹","餐飲一智":"吳宜宸","餐飲一仁":"陳家儀","媒體一智":"潘瑾貞","園藝一智":"吳宜宸","餐飲一禮":"陳欣怡"},"二年級":{"汽美二甲":"簡康妮","餐服二甲":"蔡孟耿","餐服二乙":"吳宜宸","汽車二甲":"葉俊伯","汽車二乙":"劉又瑄","機電二甲":"陳欣怡","電子二甲":"葉俊伯","資訊二甲":"葉俊伯","電機二甲(國營)":"劉又瑄","電機二乙(科大)":"吳宜宸","電機二丙":"葉俊伯","電機二丁":"蔡佩琪","商營二甲":"陳家儀","資處二甲":"蔡孟耿","媒體二甲":"蔡孟耿","美容二甲":"許翔茹","幼保二甲":"陳欣怡","餐飲二甲(特/選)":"吳宜宸","餐飲二乙":"潘瑾貞","餐飲二丙(升學)":"劉又瑄","觀光二甲":"吳宜宸","外語二甲":"吳宜宸","普二甲":"江英綺","普二乙(雙語)":"江英綺","汽車二1.2":"潘瑾貞","電子二1.2僑":"劉又瑄","資訊二1.2僑":"葉俊伯","資訊二3.4僑":"潘瑾貞","資訊二5.6僑":"陳家儀","資訊二7.8僑":"吳宜宸","商營二3.4僑":"陳家儀","餐飲二5.6僑":"許翔茹","烘焙二1.2僑":"江英綺","電機二1.2":"葉俊伯","商營二1.2":"吳宜宸","餐飲二1.2":"蔡孟耿","餐飲二3.4":"劉又瑄","美容二1.2":"許翔茹","汽修二智":"劉又瑄","電機二智":"葉俊伯","美顏二智":"許翔茹","餐飲二智":"蔡孟耿","餐飲二仁":"陳家儀","媒體二智":"蔡孟耿","園藝二智":"蔡孟耿","餐飲二禮":"蔡佩琪"},"三年級":{"汽美三甲":"簡康妮","餐服三甲":"簡康妮","餐服三乙":"吳宜宸","汽車三甲":"劉又瑄","汽車三乙":"劉又瑄","機電三甲":"潘瑾貞","機電三乙":"蔡佩琪","電子三甲":"潘瑾貞","資訊三甲":"潘瑾貞","電機三甲":"陳家儀","電機三乙":"吳宜宸","電機三丙":"潘瑾貞","電機三丁":"蔡佩琪","商營三甲":"許翔茹","資處三甲":"張佳琪","資處三乙":"吳宜宸","媒體三甲":"陳家儀","美容三甲":"許翔茹","幼保三甲":"陳欣怡","幼保三乙":"陳欣怡","餐飲三甲":"吳宜宸","餐飲三乙":"許翔茹","餐飲三丙":"吳宜宸","餐飲三丁":"陳欣怡","觀光三甲":"許翔茹","觀光三乙":"吳宜宸","應英三甲":"吳宜宸","應日三甲":"吳宜宸","普高三甲":"陳欣怡","普高三乙":"蔡佩琪","普高三丙":"江英綺","汽車三1.2":"劉又瑄","機電三1.2":"劉又瑄","電子三1.2僑":"許翔茹","資訊三1.2僑":"陳家儀","資訊三3.4僑":"潘瑾貞","資訊三5.6僑":"許翔茹","商營三3.4僑":"許翔茹","電機三1.2":"蔡佩琪","商營三1.2":"陳家儀","餐飲三1.2":"陳欣怡","餐飲三3.4":"潘瑾貞","美容三1.2":"許翔茹","汽修三智":"潘瑾貞","汽修三仁":"劉又瑄","電機三智":"蔡佩琪","美顏三智":"許翔茹","餐飲三智":"陳家儀","餐飲三仁":"吳宜宸","餐飲三勇":"潘瑾貞","媒體三智":"吳宜宸","園藝三智":"陳家儀","餐飲三禮":"陳欣怡"}};
+
+    const allTeachers = [...new Set(Object.values(teacherData).flatMap(v => Object.values(v)))].sort();
+    let attempts = 3;
+    const tips = [
+        "遇到學生緊急狀況請當天放學前告知班上輔導教師與導師",
+        "本學期記得要記得與輔導教師建立可隨時聯絡的聯繫方式，如：Line"
+    ];
+
+    // 初始化老師清單
+    const tSelect = document.getElementById('teacher-select');
+    allTeachers.forEach(t => {
+        let op = document.createElement('option');
+        op.value = t; op.textContent = t;
+        tSelect.appendChild(op);
+    });
+
+    function updateClasses() {
+        const grade = document.getElementById('grade-select').value;
+        const cSelect = document.getElementById('class-select');
+        cSelect.innerHTML = '<option value="">--請選擇班級--</option>';
+        if (grade) {
+            Object.keys(teacherData[grade]).forEach(c => {
+                let op = document.createElement('option');
+                op.value = c; op.textContent = c;
+                cSelect.appendChild(op);
+            });
+        }
+    }
+
+    function checkAnswer() {
+        const grade = document.getElementById('grade-select').value;
+        const cls = document.getElementById('class-select').value;
+        const teacher = document.getElementById('teacher-select').value;
+
+        if (!grade || !cls || !teacher) return alert("請選填完整資料！");
+
+        const correct = teacherData[grade][cls];
+
+        if (teacher === correct) {
+            showResult(true, cls, correct);
+        } else {
+            attempts--;
+            if (attempts > 0) {
+                document.getElementById('tip-container').style.display = 'block';
+                document.getElementById('tip-text').textContent = tips[2 - attempts];
+                document.getElementById('chance-display').textContent = `剩餘機會：${attempts} 次`;
+            } else {
+                showResult(false, cls, correct);
+            }
+        }
+    }
+
+    function showResult(isWin, cls, ans) {
+        document.getElementById('game-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        const title = document.getElementById('result-title');
+        const info = document.getElementById('answer-info');
+
+        if (isWin) {
+            title.textContent = "🌟 太棒了！選擇正確";
+            title.style.color = "var(--success)";
+            info.innerHTML = `<strong>${cls}</strong> 的輔導老師是 <strong>${ans}</strong> 老師。`;
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        } else {
+            title.textContent = "⌛ 挑戰結束";
+            title.style.color = "var(--error)";
+            info.innerHTML = `正確答案：<strong>${cls}</strong> 的輔導老師是 <strong>${ans}</strong> 老師。`;
+        }
+    }
+</script>
+</body>
+</html>
